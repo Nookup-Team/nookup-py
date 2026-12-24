@@ -14,7 +14,7 @@
         "Python 3.12": "ghcr.io/ptero-eggs/yolks:python_3.12"
     },
     "file_denylist": [],
-    "startup": "if [[ -d .git ]] && [[ \"{{AUTO_UPDATE}}\" == \"1\" ]]; then git pull --ff-only; fi; if [[ -f requirements.txt ]]; then pip install --disable-pip-version-check -q -U --prefix .local -r requirements.txt; fi; python -u \"{{BOT_FILE}}\"",
+    "startup": "if [[ -d .git ]] && [[ \"{{AUTO_UPDATE}}\" == \"1\" ]]; then git pull --ff-only; fi; if [[ -f requirements.txt ]]; then mkdir -p .tmp; TMPDIR=/home/container/.tmp pip install --disable-pip-version-check --no-cache-dir -q -U --prefix .local -r requirements.txt; fi; python -u \"{{BOT_FILE}}\"",
     "config": {
         "files": "{}",
         "startup": "{\"done\": \"[nookup] Connected as\"}",
