@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nookup"
+dynamic = ["version"]
+description = "Create bots for Nookup: messages, polls, files, calls, sound, screen sharing and rooms."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+keywords = ["nookup", "bot", "chat", "voice"]
+classifiers = ["Framework :: AsyncIO", "Programming Language :: Python :: 3", "Topic :: Communications :: Chat", "Typing :: Typed"]
+dependencies = ["aiohttp>=3.9", "websockets>=14"]
+
+[project.optional-dependencies]
+calls = ["av>=14", "cryptography>=42"]
+
+[project.urls]
+Homepage = "https://nookup.me/docs/bots"
+
+[tool.hatch.version]
+path = "nookup/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["nookup"]
+
+[tool.hatch.build.targets.sdist]
+include = ["nookup", "examples", "README.md", "LICENSE"]
