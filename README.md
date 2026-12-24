@@ -60,12 +60,10 @@ Set `NOOKUP_FFMPEG` if ffmpeg is not in the `PATH`. Calls are end-to-end encrypt
 
 ## Examples
 
-- [`ping.py`](examples/ping.py): the smallest bot
-- [`music.py`](examples/music.py): plays links in a call
-- [`tour.py`](examples/tour.py): every feature, one command each
+The source archive has three bots in its `examples` folder: `ping.py` (the smallest), `music.py` (plays links in a call) and `tour.py` (one command for each feature).
 
 ## Hosting
 
-The [`eggs`](eggs) folder has an egg for Pterodactyl (`.json`) and one for Pelican (`.yaml`).
+There is an egg for [Pterodactyl](https://nookup.me/portal/eggs/egg-nookup-bot-python.json) and one for [Pelican](https://nookup.me/portal/eggs/egg-nookup-bot-python.yaml).
 
 Full guide and error codes: <https://nookup.me/docs/bots>
