@@ -24,6 +24,8 @@ class Permission(str, Enum):
     """Delete the messages of others, if the group owner allows it too."""
     SEND_DIRECT_MESSAGES = "send_direct_messages"
     """Write in private to people who share a group with the bot, and receive their answers."""
+    REMOVE_MEMBERS = "remove_members"
+    """Remove people from a group, if the group owner allows it too."""
 
     def __str__(self) -> str:
         return self.value

@@ -400,6 +400,10 @@ class GroupRef:
     async def members(self) -> list[Member]:
         return await self.client.http.members(self.group_id)
 
+    async def remove_member(self, user: str | User) -> None:
+        """Removes someone from the group. `user` is a `User` or an id. The bot needs REMOVE_MEMBERS, and the agreement of the group owner."""
+        await self.client.http.remove_member(self.group_id, user.id if isinstance(user, User) else user)
+
     async def leave(self) -> None:
         await self.client.http.leave_group(self.group_id)
 

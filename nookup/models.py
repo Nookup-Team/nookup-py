@@ -61,6 +61,7 @@ class Permissions(_Model):
     manage_rooms: bool = False
     delete_messages: bool = False
     send_direct_messages: bool = False
+    remove_members: bool = False
 
 
 @dataclass
