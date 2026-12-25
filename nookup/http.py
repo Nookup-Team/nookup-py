@@ -117,8 +117,6 @@ class Http:
         except (WebSocketException, OSError, asyncio.TimeoutError) as e:
             raise NetworkError(str(e) or "no answer") from None
 
-    # The bot
-
     async def me(self) -> Me:
         """The bot: id, name, picture, number of groups, limit, permissions."""
         return Me._read(await self._send("GET", "/me"))
@@ -132,8 +130,6 @@ class Http:
     async def set_commands(self, commands: list[dict[str, Any]]) -> None:
         """Replaces the / commands of the bot. `Bot.slash` does it for you."""
         await self._send("PUT", "/me/commands", {"commands": commands})
-
-    # Groups
 
     async def groups(self) -> list[Group]:
         return [Group._read(g) for g in (await self._send("GET", "/me/groups"))["groups"]]
@@ -161,8 +157,6 @@ class Http:
 
     async def typing(self, group: str) -> None:
         await self._send("POST", f"/groups/{encode(group)}/typing")
-
-    # Messages
 
     async def _upload(self, path: str, m: _Message) -> list[str]:
         ids = []
@@ -218,11 +212,8 @@ class Http:
         await self._send("DELETE", f"/groups/{encode(group)}/messages/{encode(message)}/reactions?emoji={encode(emoji)}")
 
     async def end_poll(self, group: str, message: str) -> Message:
-        """Closes a poll of the bot before its end."""
         self._need(Permission.CREATE_POLLS)
         return Message._read(await self._send("POST", f"/groups/{encode(group)}/messages/{encode(message)}/poll/end"))
-
-    # Private messages
 
     async def send_direct_message(self, user: str, content: Content = None, *, files: Files = (), reply_to: str | None = None) -> DirectMessage:
         """Writes in private to someone who shares a group with the bot. It accepts text and files."""
@@ -243,8 +234,6 @@ class Http:
 
     async def direct_typing(self, user: str) -> None:
         await self._send("POST", f"/users/{encode(user)}/typing")
-
-    # Answers to a / command, a click or a filled in window
 
     async def _interaction(self, group: str, id: str, action: str, body: dict[str, Any]) -> Any:
         return await self._send("POST", f"/groups/{encode(group)}/interactions/{encode(id)}/{action}", body)
@@ -273,8 +262,6 @@ class Http:
     async def finish_interaction(self, group: str, id: str, failed: bool = False) -> None:
         """Tells the app that no answer will come."""
         await self._interaction(group, id, "done", {"failed": failed})
-
-    # Music library, for the speaker of a room
 
     async def music(self) -> list[Track]:
         return [Track._read(t) for t in (await self._send("GET", "/me/music"))["tracks"]]

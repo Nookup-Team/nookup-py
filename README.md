@@ -23,13 +23,13 @@ async def hello(ctx):
 bot.run()
 ```
 
-1. Create an app on the [developer portal](https://nookup.me/portal), open its **Bot** page and copy the token.
+1. Create an app on the [developer portal](https://nookup.me/portal), open its Bot page and copy the token.
 2. `pip install nookup` (Python 3.10 or later)
 3. Paste the code above in `bot.py`, then start it: `NOOKUP_TOKEN=nkb_… python bot.py`
 
 You can also write `NOOKUP_TOKEN=…` in a `.env` file in the folder where you start the bot. Never publish it.
 
-## What a bot can do
+## Features
 
 | | |
 | --- | --- |
@@ -52,17 +52,19 @@ You can also write `NOOKUP_TOKEN=…` in a `.env` file in the folder where you s
 
 ## Calls
 
-Calls need two more modules, and [ffmpeg](https://ffmpeg.org/download.html) to read sounds and videos:
+Calls need two more packages, and [ffmpeg](https://ffmpeg.org/download.html) to read sounds and videos:
 
 ```
 pip install "nookup[calls]"
 ```
 
-Set `NOOKUP_FFMPEG` if ffmpeg is not in the `PATH`. Calls are end-to-end encrypted, for bots too: the module takes care of it.
+Set `NOOKUP_FFMPEG` if ffmpeg is not in the `PATH`. Calls are end-to-end encrypted, the module handles the keys.
 
 ## Examples
 
-The source archive has three bots in its `examples` folder: `ping.py` (the smallest), `music.py` (plays links in a call) and `tour.py` (one command for each feature).
+- [`ping.py`](https://github.com/Nookup-Team/nookup-py/blob/main/examples/ping.py): the smallest bot
+- [`music.py`](https://github.com/Nookup-Team/nookup-py/blob/main/examples/music.py): plays links in a call
+- [`tour.py`](https://github.com/Nookup-Team/nookup-py/blob/main/examples/tour.py): one command per feature
 
 ## Hosting
 

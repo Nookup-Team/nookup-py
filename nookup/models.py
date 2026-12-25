@@ -66,8 +66,6 @@ class Permissions(_Model):
 
 @dataclass
 class Me(_Model):
-    """The bot itself."""
-
     id: str = ""
     username: str = ""
     name: str = ""

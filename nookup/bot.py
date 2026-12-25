@@ -104,8 +104,6 @@ class Bot:
         """Status the bot takes when it connects. Later, use `Client.set_status`."""
         self._status = Status(status)
 
-    # What the bot answers to
-
     def command(self, name: str) -> Callable[[F], F]:
         """Runs when someone writes the prefix followed by this name, such as !play. Capital letters do not matter."""
         return self._keep(self._commands, name.lower())
@@ -172,8 +170,6 @@ class Bot:
             return f
         return add
 
-    # Running
-
     def run(self) -> None:
         """Connects the bot and keeps it connected. Stops the program only if the bot can no longer work:
         missing permission, wrong token, suspended bot, or the same bot started somewhere else."""
@@ -211,7 +207,7 @@ class Bot:
                     if isinstance(e, ApiError):
                         wait[0] = max(wait[0], e.retry_after or 0)
                     _log(f"Disconnected: {e}. New attempt in {wait[0]:.0f} s.")
-                # A little chance, so that all bots do not come back at the same second.
+                # Random delay: after an outage, all bots would come back at the same second.
                 await asyncio.sleep(wait[0] + random.random())
                 wait[0] = min(wait[0] * 2, 60)
         finally:
@@ -352,7 +348,6 @@ class Client:
 
     def __init__(self, http: Http):
         self.http = http
-        """The whole API."""
         self.me: Me | None = None
         """The bot as it was at its last connection. `Http.me` asks Nookup for up-to-date values."""
         self._calls: dict[str, Call] = {}
@@ -369,7 +364,6 @@ class Client:
         return await self.http.send_direct_message(user.id if isinstance(user, User) else user, content, files=files)
 
     def group(self, id: str) -> GroupRef:
-        """A group, to act in it."""
         return GroupRef(self, id)
 
 
@@ -391,7 +385,6 @@ class GroupRef:
         await self.client.http.delete_message(self.group_id, message_id)
 
     async def typing(self) -> None:
-        """Shows that the bot is writing."""
         await self.client.http.typing(self.group_id)
 
     async def info(self) -> Group:
@@ -431,7 +424,7 @@ class GroupRef:
 
 
 class Context(GroupRef):
-    """A message received by the bot, with everything needed to answer. It also has every function of `GroupRef`."""
+    """A message received by the bot. It also has every function of `GroupRef`."""
 
     def __init__(self, client: Client, message: Message, rest: str):
         super().__init__(client, message.group_id)
@@ -446,7 +439,6 @@ class Context(GroupRef):
         return self.message.author
 
     async def reply(self, content: Content = None, *, embeds: Iterable[Embed] = (), buttons: Iterable[Button] = (), files: Files = ()) -> Message:
-        """Answers the message."""
         return await self.send(content, embeds=embeds, buttons=buttons, files=files, reply_to=self.message.id)
 
     async def delete_message(self) -> None:
@@ -455,17 +447,14 @@ class Context(GroupRef):
         await self.delete(self.message.id)
 
     async def react(self, emoji: str) -> None:
-        """Adds a reaction to the message."""
         await self.client.http.react(self.group_id, self.message.id, emoji)
 
     async def author_is_owner(self) -> bool:
-        """The author owns the group: handy for sensitive commands."""
+        """True if the author owns the group."""
         return (await self.info()).owner_id == self.author.id
 
 
 class DirectContext:
-    """A private message received by the bot."""
-
     def __init__(self, client: Client, message: DirectMessage):
         self.client, self.message = client, message
 
@@ -474,7 +463,6 @@ class DirectContext:
         return self.message.author
 
     async def reply(self, content: Content = None, *, files: Files = ()) -> DirectMessage:
-        """Answers the message."""
         return await self.client.http.send_direct_message(self.message.user.id, content, files=files, reply_to=self.message.id)
 
     async def send(self, content: Content = None, *, files: Files = ()) -> DirectMessage:
@@ -482,12 +470,11 @@ class DirectContext:
         return await self.client.send_direct(self.message.user, content, files=files)
 
     async def typing(self) -> None:
-        """Shows that the bot is writing."""
         await self.client.http.direct_typing(self.message.user.id)
 
 
 class Interaction(GroupRef):
-    """A / command, a click on a button or a filled in window, with everything needed to answer.
+    """A / command, a click on a button or a filled in window.
     The bot has 15 minutes and 10 answers. It also has every function of `GroupRef`."""
 
     def __init__(self, client: Client, d: dict[str, Any], name: str, values: dict[str, Any] | None):
@@ -502,7 +489,6 @@ class Interaction(GroupRef):
 
     @property
     def author(self) -> User:
-        """The person who did it."""
         return self.user
 
     async def reply(self, content: Content = None, *, embeds: Iterable[Embed] = (), buttons: Iterable[Button] = (), files: Files = ()) -> Message:
@@ -528,7 +514,7 @@ class Interaction(GroupRef):
         self._answered = True
 
     async def author_is_owner(self) -> bool:
-        """This person owns the group: handy for sensitive actions."""
+        """True if this person owns the group."""
         return (await self.info()).owner_id == self.user.id
 
     def has(self, name: str) -> bool:

@@ -185,7 +185,6 @@ class Option:
 
     @classmethod
     def member(cls, name: str, description: str, *, required: bool = True) -> Option:
-        """A member of the group."""
         return cls("user", name, description, required)
 
     @classmethod
@@ -225,7 +224,6 @@ class Field:
 
     @classmethod
     def member(cls, name: str, label: str, *, required: bool = True, help: str | None = None) -> Field:
-        """A member of the group."""
         return cls("user", name, label, required, help)
 
     @classmethod

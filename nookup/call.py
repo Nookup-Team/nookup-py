@@ -62,8 +62,6 @@ class BuiltinTrack(Enum):
 
 @dataclass
 class Caller:
-    """Someone in the call."""
-
     id: str
     """Same id as `User.id`."""
     bot: bool
@@ -135,8 +133,6 @@ class CallEvent:
 
 @dataclass
 class Voice:
-    """Something said in the call."""
-
     user: Caller
     samples: bytes
     """48,000 samples per second, one channel, 16 bits in little endian."""
@@ -176,7 +172,6 @@ class Stream(Generic[T]):
             self._wake.set()
 
     def close(self) -> None:
-        """Stops receiving."""
         self._closed = True
         self._wake.set()
 
@@ -211,13 +206,10 @@ class _Ending:
         return self._done.is_set()
 
     async def finished(self) -> None:
-        """Waits for the end."""
         await self._done.wait()
 
 
 class Playback(_Ending):
-    """A sound being played."""
-
     def __init__(self) -> None:
         super().__init__()
         self._volume = 1.0
@@ -484,8 +476,6 @@ class Call:
         if s:
             s[0].close()
 
-    # The call
-
     @property
     def _me(self) -> int:
         c = self._callers.get(self._slot)
@@ -497,7 +487,6 @@ class Call:
         return [replace(c) for c in self._callers.values()]
 
     def caller(self, user: str | User | Caller) -> Caller | None:
-        """Someone in the call, from their id."""
         id = user if isinstance(user, str) else user.id
         return next((replace(c) for c in self._callers.values() if c.id == id), None)
 
@@ -559,8 +548,6 @@ class Call:
         # Nookup does not send the bot its own changes back.
         me.muted, me.deafened = muted, deafened
         self._say({"t": "flags", "muted": muted, "deaf": deafened})
-
-    # Sound
 
     async def play(self, audio: Source) -> Playback:
         """Plays a sound in the call: a file, a link or samples. It replaces the one already playing.
@@ -656,8 +643,6 @@ class Call:
         self._http._need(Permission.LISTEN_TO_CALLS)
         if not self._listen:
             raise MissingPermission(Permission.LISTEN_TO_CALLS)
-
-    # Screen
 
     async def _video_line(self) -> _Line:
         async with self._video_lock:
@@ -765,8 +750,6 @@ class Call:
         self._screens[c._slot] = (s, "vp8")
         self._say({"t": "watch", "slot": c._slot, "kind": "screen", "on": True})
         return s
-
-    # The room
 
     def sit(self) -> None:
         """Puts the bot on a free seat. It is done for you when the bot joins and when the place changes."""

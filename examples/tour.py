@@ -6,7 +6,7 @@ import time
 
 from nookup import Audio, Bot, BuiltinTrack, Button, Embed, Field, File, Modal, NewPoll, NotRoomManager, Option, Permission, Scene, Video
 
-HELP = """**Commands**
+HELP = """Commands:
 `!me` who I am
 `!poll Question | Yes | No` a poll
 `!file` a file
@@ -59,7 +59,7 @@ async def coming(ctx):
 
 @bot.slash("dice", "Rolls a die", Option.integer("sides", "6 by default", required=False))
 async def dice(ctx):
-    await ctx.reply(f"🎲 {random.randint(1, max(ctx.integer('sides') or 6, 1))}")
+    await ctx.reply(f"{random.randint(1, max(ctx.integer('sides') or 6, 1))}")
 
 
 @bot.slash("review", "Gives your opinion")
@@ -75,7 +75,7 @@ async def reviewed(ctx):
 @bot.command("say")
 async def say(ctx):
     call = await ctx.join_call()
-    # Two notes, computed by the bot. A file works the same way: call.play("song.mp3")
+    # Two notes. For a file: call.play("song.mp3")
     notes = [int(math.sin(i * hz * math.tau / 48_000) * 9_000) for hz in (523.25, 659.25) for i in range(24_000)]
     sound = await call.play(Audio.samples(notes))
     await sound.finished()

@@ -23,7 +23,7 @@ async def play(ctx):
         if e.code == "no_active_call":
             return await ctx.reply("Start a call first, then I will join you.")
         return await ctx.reply(f"I cannot play this: {e}")
-    await ctx.react("🎵")
+    await ctx.react("👍")
 
 
 @bot.command("pause")

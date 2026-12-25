@@ -19,6 +19,7 @@ calls = ["av>=14", "cryptography>=42"]
 
 [project.urls]
 Homepage = "https://nookup.me/docs/bots"
+Repository = "https://github.com/Nookup-Team/nookup-py"
 
 [tool.hatch.version]
 path = "nookup/__init__.py"
