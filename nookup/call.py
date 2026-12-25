@@ -334,10 +334,10 @@ class Call:
         self._tasks: set[asyncio.Task[Any]] = set()
 
     @classmethod
-    async def _join(cls, http: Http, group: str) -> Call:
+    async def _join(cls, http: Http, group: str, deafened: bool = False) -> Call:
         http._need(Permission.JOIN_CALLS)
         _needs()
-        ws = await http._socket(f"/call?g={encode(group)}")
+        ws = await http._socket(f"/call?g={encode(group)}" + ("&deaf=1" if deafened else ""))
         try:
             while True:
                 m = await asyncio.wait_for(ws.recv(), 15)
@@ -530,7 +530,35 @@ class Call:
             await asyncio.wait(others, timeout=5)
 
     def set_muted(self, muted: bool) -> None:
-        self._say({"t": "flags", "muted": bool(muted), "deaf": False})
+        """Turns the microphone of the bot off or on. What it plays is not heard while it is off."""
+        self._flags(bool(muted), self.is_deafened)
+
+    def set_deafened(self, deafened: bool) -> None:
+        """Turns the headset of the bot off or on. While it is off, the bot receives no voice, no screen and no camera, and it can still speak.
+
+        Everyone in the call is told when a bot that can listen turns it on. Without LISTEN_TO_CALLS, it stays off.
+        To come in with the headset off: `ctx.join_call(deafened=True)`."""
+        if not deafened:
+            self._may_listen()
+        self._flags(self.is_muted, bool(deafened))
+
+    @property
+    def is_muted(self) -> bool:
+        me = self._callers.get(self._slot)
+        return me is not None and me.muted
+
+    @property
+    def is_deafened(self) -> bool:
+        me = self._callers.get(self._slot)
+        return me is not None and me.deafened
+
+    def _flags(self, muted: bool, deafened: bool) -> None:
+        me = self._callers.get(self._slot)
+        if me is None or (me.muted, me.deafened) == (muted, deafened):
+            return
+        # Nookup does not send the bot its own changes back.
+        me.muted, me.deafened = muted, deafened
+        self._say({"t": "flags", "muted": muted, "deaf": deafened})
 
     # Sound
 
