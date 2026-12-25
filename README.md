@@ -34,6 +34,7 @@ You can also write `NOOKUP_TOKEN=…` in a `.env` file in the folder where you s
 | | |
 | --- | --- |
 | Messages | `ctx.reply`, `ctx.send`, `edit`, `delete`, `react`, Markdown, mentions |
+| Members | `ctx.members`, `ctx.remove_member` |
 | `/` commands | `@bot.slash("play", "Plays a track", Option.text("title", "Title or link"))`, `ctx.reply_private` |
 | Embeds | `Embed(title="Party", color=0x6C00FF, image="https://…")` |
 | Buttons | `ctx.reply("Coming?", buttons=[Button("yes", "Yes")])`, then `@bot.button("yes")` |
@@ -44,6 +45,7 @@ You can also write `NOOKUP_TOKEN=…` in a `.env` file in the folder where you s
 | Polls | `ctx.send(NewPoll("Tonight?", ["Yes", "No"]))` |
 | Events | `@bot.event("reaction.add")`, or `@bot.on_event` for all of them |
 | Sound in a call | `call = await ctx.join_call()`, `await call.play("song.mp3")` |
+| Microphone and headset | `call.set_muted(True)`, `call.set_deafened(True)`, `ctx.join_call(deafened=True)` |
 | Hearing people | `async for voice in call.listen()`, for bots verified by Nookup |
 | Screen sharing | `await call.share_screen("film.mp4")` |
 | Rooms | `await call.walk_to(700, 850)`, `call.set_scene(Scene.EXECUTIVE_DECISIONS)`, `call.speaker_play(track)`, `call.kick(user)` |

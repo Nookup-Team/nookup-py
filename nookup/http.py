@@ -147,6 +147,11 @@ class Http:
     async def members(self, group: str) -> list[Member]:
         return [Member._read(m) for m in (await self._send("GET", f"/groups/{encode(group)}/members"))["members"]]
 
+    async def remove_member(self, group: str, user: str) -> None:
+        """Removes someone from a group, from their id. It needs the agreement of the group owner. Never the owner nor another bot."""
+        self._need(Permission.REMOVE_MEMBERS)
+        await self._send("DELETE", f"/groups/{encode(group)}/members/{encode(user)}")
+
     async def user(self, user: str) -> User:
         return User._read(await self._send("GET", f"/users/{encode(user)}"))
 

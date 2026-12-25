@@ -70,7 +70,7 @@ def test_refuses_what_is_not_declared():
     with pytest.raises(MissingPermission, match="Permission.CREATE_POLLS"):
         asyncio.run(bot.client.group("g-1").send(NewPoll("?", ["a", "b"])))
     bot.permissions(Permission)
-    assert len(bot._declared) == 10
+    assert len(bot._declared) == 11
 
 
 def test_the_token_stays_out_of_the_logs():
