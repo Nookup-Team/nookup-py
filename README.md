@@ -49,7 +49,7 @@ You can also write `NOOKUP_TOKEN=…` in a `.env` file in the folder where you s
 | Microphone and headset | `call.set_muted(True)`, `call.set_deafened(True)`, `ctx.join_call(deafened=True)` |
 | Hearing people | `async for voice in call.listen()`, for bots verified by Nookup |
 | Screen sharing | `await call.share_screen("film.mp4")` |
-| Rooms | `await call.walk_to(700, 850)`, `call.set_scene(Scene.EXECUTIVE_DECISIONS)`, `call.speaker_play(track)`, `call.kick(user)` |
+| Rooms | `await call.walk_to(700, 850)`, `call.set_scene(Scene.EXECUTIVE_DECISIONS)`, `call.speaker_play(track)`, `await call.speaker_live("My radio", "https://…")`, `call.kick(user)` |
 
 ## Calls
 

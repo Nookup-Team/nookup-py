@@ -121,7 +121,7 @@ class CallEvent:
     changed         `caller`: muted, deafened, moved, or started or stopped sharing
     scene           `scene`
     speaker         `speaker`, None when it stops
-    manager         `manager`: the room chief allowed the bot to manage the room, or no longer does
+    manager         `manager`: the room chief allowed the bot to manage the room, refused, or no longer does
     closed"""
 
     name: str
@@ -304,6 +304,7 @@ class Call:
         self._callers: dict[int, Caller] = {c._slot: c for c in map(Caller._read, hello.get("peers") or []) if c}
         self._chief: int = hello.get("chief") or 0
         self._managers: set[int] = set(hello.get("managers") or [])
+        self._refused = False
         self._listen = hello.get("listen") is True
         self._scene = Scene(hello.get("scene"))
         self._speaker = Speaker._read(hello.get("music"))
@@ -434,8 +435,12 @@ class Call:
             before = self._me in self._managers
             self._managers = set(m.get("ids") or [])
             now = self._me in self._managers
+            self._refused = before and not now
             if now != before:
                 self._tell("manager", manager=now)
+        elif t == "manager_refused":
+            self._refused = True
+            self._tell("manager", manager=False)
         elif t == "walked":
             w = self._walks.get(m.get("id"))  # type: ignore[arg-type]
             if w and not w.done():
@@ -792,6 +797,27 @@ class Call:
         """The room chief allowed this bot to manage the room: place, speaker, distance and speed."""
         return self._me in self._managers or self._chief == self._me
 
+    async def wait_for_room(self, timeout: float = 60) -> bool:
+        """Waits for the room chief to answer. When a bot with `Permission.MANAGE_ROOMS` joins, Nookup asks the chief by itself.
+
+        False if the chief refuses, if the call ends or if nobody answers within `timeout` seconds."""
+        self._http._need(Permission.MANAGE_ROOMS)
+
+        async def answer() -> bool:
+            news = self.events()
+            try:
+                while not (self.can_manage_room or self._refused or self.is_closed):
+                    if await news.get() is None:
+                        break
+            finally:
+                self._events.discard(news)
+            return self.can_manage_room and not self.is_closed
+
+        try:
+            return await asyncio.wait_for(answer(), timeout)
+        except asyncio.TimeoutError:
+            return False
+
     def _manage(self, m: dict[str, Any]) -> None:
         self._http._need(Permission.MANAGE_ROOMS)
         if not self.can_manage_room:
@@ -833,6 +859,45 @@ class Call:
         src, name, id = track.value if isinstance(track, BuiltinTrack) else (f"/api/music/{track.id}", track.name, track.id)
         now = self.speaker
         self._manage({"t": "music", "m": {"track": {"src": src, "name": name, "id": id}, "playing": True, "loop": False, "pos": 0, "vol": now.volume if now else 0.6}})
+
+    async def speaker_live(self, name: str, audio: Source) -> Playback:
+        """Plays a sound live on the speaker of the room, such as an online radio: people hear it from the speaker, which shows `name`.
+        Room managers only.
+
+        It takes the place of `play`: a bot plays one sound at a time. The sound stops when something else is put on the speaker,
+        and the speaker stops when the sound ends. The room chief can pause it and change its volume."""
+        self._http._need(Permission.MANAGE_ROOMS)
+        if not self.can_manage_room:
+            raise NotRoomManager()
+        p = await self.play(audio)
+        news = self.events()
+        try:
+            now = self.speaker
+            self._manage({"t": "music", "m": {"track": {"src": "live", "name": name, "id": ""}, "playing": True, "loop": False, "pos": 0, "vol": now.volume if now else 0.6}})
+        except BaseException:
+            self._events.discard(news)
+            p.stop()
+            raise
+        self._spawn(self._follow_live(p, news))
+        return p
+
+    async def _follow_live(self, p: Playback, news: Stream[CallEvent]) -> None:
+        started = False
+        try:
+            while (e := await _or_end(news.get(), p)) and e.name != "closed":
+                if e.name != "speaker":
+                    continue
+                if e.speaker and e.speaker._source == "live":
+                    started = True
+                elif started:
+                    if self._playing is p:
+                        p.stop()
+                    return
+        finally:
+            self._events.discard(news)
+        # Another sound may already have taken its place.
+        if self._playing is p and not self.is_closed and self._speaker and self._speaker._source == "live" and self.can_manage_room:
+            self.speaker_stop()
 
     def _speaker_change(self, **what: Any) -> None:
         if not self.speaker:
