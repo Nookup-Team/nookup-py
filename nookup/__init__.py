@@ -13,7 +13,7 @@
 
 The token comes from the developer portal (https://nookup.me/portal), in the NOOKUP_TOKEN variable.
 """
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 from .errors import ApiError, CallClosed, ConfigError, MediaError, MissingPermission, NetworkError, NookupError, NotRoomManager
 from .models import Attachment, Ban, CallParticipant, DirectMessage, Event, Group, Me, Member, Message, Permissions, Poll, PollOption, ReplyTo, Status, Track, User
