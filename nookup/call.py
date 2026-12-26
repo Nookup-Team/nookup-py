@@ -121,6 +121,7 @@ class CallEvent:
     changed         `caller`: muted, deafened, moved, or started or stopped sharing
     scene           `scene`
     speaker         `speaker`, None when it stops
+    skip            `forward`: during `speaker_live`, the room chief pressed next (True) or previous (False). The bot chooses what to play
     manager         `manager`: the room chief allowed the bot to manage the room, refused, or no longer does
     closed"""
 
@@ -129,6 +130,7 @@ class CallEvent:
     scene: Scene | None = None
     speaker: Speaker | None = None
     manager: bool | None = None
+    forward: bool | None = None
 
 
 @dataclass
@@ -438,6 +440,8 @@ class Call:
             self._refused = before and not now
             if now != before:
                 self._tell("manager", manager=now)
+        elif t == "skip":
+            self._tell("skip", forward=m.get("forward") is True)
         elif t == "manager_refused":
             self._refused = True
             self._tell("manager", manager=False)
