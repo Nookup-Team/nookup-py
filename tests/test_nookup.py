@@ -1,15 +1,16 @@
 import asyncio
 import math
+from datetime import timedelta
 
 import pytest
 
-from nookup import Audio, Bot, Button, Embed, Event, Field, File, MediaError, MissingPermission, Modal, NewPoll, Option, Permission, SAMPLE_RATE, Status
+from nookup import Audio, Ban, Bot, Button, Embed, Event, Field, File, MediaError, MissingPermission, Modal, NewPoll, Option, Permission, SAMPLE_RATE, Status
 from nookup._crypto import Crypto
 from nookup.bot import Client, Interaction
 from nookup.call import Stream, loudness_at
 from nookup.http import Http
 from nookup.media import FRAME, Decoder, Encoder, Pcm, _input, _pcm, level, scale
-from nookup.models import Member
+from nookup.models import Group, Member
 
 USER = {"id": "a", "username": "bob", "name": "Bob", "bot": False, "avatar_url": None}
 
@@ -70,7 +71,40 @@ def test_refuses_what_is_not_declared():
     with pytest.raises(MissingPermission, match="Permission.CREATE_POLLS"):
         asyncio.run(bot.client.group("g-1").send(NewPoll("?", ["a", "b"])))
     bot.permissions(Permission)
-    assert len(bot._declared) == 11
+    assert len(bot._declared) == 13
+
+
+def test_bans_and_mutes(monkeypatch):
+    sent = []
+
+    async def send(self, method, path, body=None):
+        sent.append((method, path, body))
+        return {"bans": [{"user": USER, "banned_by": "Ann", "created_at": 5, "until": None}]}
+
+    monkeypatch.setattr(Http, "_send", send)
+    bot = Bot("nkb_test")
+    bot.permissions(Permission.BAN_MEMBERS)
+    group, bob = bot.client.group("g-1"), Member._read({**USER, "admin": True, "muted": True, "muted_until": 9})
+    assert bob.admin and bob.muted and bob.muted_until == 9
+
+    async def go():
+        await group.ban_member(bob)
+        await group.ban_member("a", timedelta(days=7))
+        await group.unban_member("a")
+        with pytest.raises(MissingPermission, match="Permission.MUTE_MEMBERS"):
+            await group.mute_member("a", 600)
+        bot.permissions(Permission.BAN_MEMBERS, Permission.MUTE_MEMBERS)
+        await group.mute_member("a", 600)
+        await group.unmute_member(bob)
+        return await group.bans()
+
+    bans = asyncio.run(go())
+    assert sent == [("PUT", "/groups/g-1/bans/a", {}), ("PUT", "/groups/g-1/bans/a", {"duration": 604800}), ("DELETE", "/groups/g-1/bans/a", None),
+                    ("PUT", "/groups/g-1/mutes/a", {"duration": 600}), ("DELETE", "/groups/g-1/mutes/a", None), ("GET", "/groups/g-1/bans", None)]
+    assert isinstance(bans[0], Ban) and bans[0].user.name == "Bob" and bans[0].banned_by == "Ann" and bans[0].until is None
+    assert Group._read({"id": "g-1"}).admin_ids == []
+    e = Event("member.mute", {"group_id": "g-1", "member": USER, "by": USER, "until": 12})
+    assert (e.member.id, e.by.name, e.until) == ("a", "Bob", 12)
 
 
 def test_the_token_stays_out_of_the_logs():
