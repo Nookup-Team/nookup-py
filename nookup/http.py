@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 import re
+from datetime import timedelta
 from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import quote
@@ -14,7 +15,7 @@ from websockets.exceptions import InvalidStatus, WebSocketException
 
 from .errors import ApiError, ConfigError, MissingPermission, NetworkError, NookupError
 from .messages import Button, Content, Embed, Files, Modal, NewPoll, _Message
-from .models import CallParticipant, DirectMessage, Group, Me, Member, Message, Status, Track, User
+from .models import Ban, CallParticipant, DirectMessage, Group, Me, Member, Message, Status, Track, User
 from .permissions import Permission
 
 MAX_WAIT = 30.0
@@ -23,6 +24,12 @@ MAX_WAIT = 30.0
 
 def encode(s: str) -> str:
     return quote(str(s), safe="")
+
+
+def _duration(d: float | timedelta | None) -> dict[str, Any]:
+    if d is None:
+        return {}
+    return {"duration": int(d.total_seconds() if isinstance(d, timedelta) else d)}
 
 
 def _content(m: _Message) -> dict[str, Any]:
@@ -147,6 +154,31 @@ class Http:
         """Removes someone from a group, from their id. It needs the agreement of the group owner. Never the owner nor another bot."""
         self._need(Permission.REMOVE_MEMBERS)
         await self._send("DELETE", f"/groups/{encode(group)}/members/{encode(user)}")
+
+    async def bans(self, group: str) -> list[Ban]:
+        """People banned from a group. Like every function about bans, it needs the agreement of the group owner."""
+        self._need(Permission.BAN_MEMBERS)
+        return [Ban._read(b) for b in (await self._send("GET", f"/groups/{encode(group)}/bans"))["bans"]]
+
+    async def ban_member(self, group: str, user: str, duration: float | timedelta | None = None) -> None:
+        """Removes someone from a group, and nobody can add them again before the end of the ban. Never the owner, an admin nor another bot.
+
+        `duration` is in seconds or a `timedelta`, from one minute to one year. Without it, the ban has no time limit."""
+        self._need(Permission.BAN_MEMBERS)
+        await self._send("PUT", f"/groups/{encode(group)}/bans/{encode(user)}", _duration(duration))
+
+    async def unban_member(self, group: str, user: str) -> None:
+        self._need(Permission.BAN_MEMBERS)
+        await self._send("DELETE", f"/groups/{encode(group)}/bans/{encode(user)}")
+
+    async def mute_member(self, group: str, user: str, duration: float | timedelta | None = None) -> None:
+        """Stops someone from writing, reacting and speaking in a group. Never the owner, an admin nor another bot. `duration` works like in `ban_member`."""
+        self._need(Permission.MUTE_MEMBERS)
+        await self._send("PUT", f"/groups/{encode(group)}/mutes/{encode(user)}", _duration(duration))
+
+    async def unmute_member(self, group: str, user: str) -> None:
+        self._need(Permission.MUTE_MEMBERS)
+        await self._send("DELETE", f"/groups/{encode(group)}/mutes/{encode(user)}")
 
     async def user(self, user: str) -> User:
         return User._read(await self._send("GET", f"/users/{encode(user)}"))

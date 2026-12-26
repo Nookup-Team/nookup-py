@@ -62,6 +62,8 @@ class Permissions(_Model):
     delete_messages: bool = False
     send_direct_messages: bool = False
     remove_members: bool = False
+    ban_members: bool = False
+    mute_members: bool = False
 
 
 @dataclass
@@ -104,6 +106,8 @@ class Group(_Model):
     id: str = ""
     name: str = ""
     owner_id: str | None = None
+    admin_ids: list[str] = field(default_factory=list)
+    """The admins chosen by the owner. The owner is not in the list."""
     created_at: int = 0
     member_count: int = 0
     """People only: bots are counted in `bot_count`."""
@@ -120,8 +124,26 @@ class Member(User):
     status: Status = Status.OFFLINE
     """OFFLINE also covers people who are invisible."""
     owner: bool = False
+    admin: bool = False
+    muted: bool = False
+    """Muted by the group: this person can read, but neither write nor speak."""
+    muted_until: int | None = None
+    """None when `muted` has no time limit."""
     joined_at: int | None = None
     _kinds = {"status": Status}
+
+
+@dataclass
+class Ban(_Model):
+    """Someone banned from a group."""
+
+    user: User = field(default_factory=User)
+    banned_by: str | None = None
+    """The name of the person or the bot who did it."""
+    created_at: int = 0
+    until: int | None = None
+    """None for no time limit."""
+    _kinds = {"user": User._read}
 
 
 @dataclass
@@ -212,7 +234,7 @@ class Track(_Model):
 
 _EVENT_KINDS: dict[str, Any] = {
     "bot": Me._read, "groups": [Group._read], "group": Group._read, "user": User._read, "member": User._read, "members": [User._read],
-    "added_by": User._read, "removed_by": User._read, "started_by": User._read, "participants": [CallParticipant._read],
+    "added_by": User._read, "removed_by": User._read, "started_by": User._read, "by": User._read, "participants": [CallParticipant._read],
 }
 
 
@@ -225,7 +247,9 @@ class Event:
     poll.vote                                               `group_id`, `message_id`, `user`, `option_ids`
     poll.end                                                `group_id`, `question`, `winners`, `votes`
     member.join                                             `group_id`, `members`, `added_by`
-    member.leave                                            `group_id`, `member`, `removed_by`
+    member.leave                                            `group_id`, `member`, `removed_by`, `banned`
+    member.unban, member.unmute                             `group_id`, `member`, `by`
+    member.mute                                             `group_id`, `member`, `by`, `until`
     group.join                                              `group`, `added_by`
     group.update                                            `group`
     group.leave, call.end                                   `group_id`

@@ -7,6 +7,7 @@ import os
 import random
 import sys
 import traceback
+from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Awaitable, Callable, Iterable, TypeVar, Union
 
@@ -15,7 +16,7 @@ from websockets.exceptions import ConnectionClosed
 from .errors import ApiError, ConfigError, NetworkError, NookupError
 from .http import Http
 from .messages import Button, Content, Embed, Files, Modal, Option
-from .models import DirectMessage, Event, Group, Me, Member, Message, Status, User
+from .models import Ban, DirectMessage, Event, Group, Me, Member, Message, Status, User
 from .permissions import Permission
 
 if TYPE_CHECKING:
@@ -343,6 +344,14 @@ def _check(f: Any) -> Any:
     return f
 
 
+def _id(user: str | User) -> str:
+    return user.id if isinstance(user, User) else user
+
+
+def _moderates(group: Group, user: User) -> bool:
+    return user.id == group.owner_id or user.id in group.admin_ids
+
+
 class Client:
     """The bot, seen from your functions."""
 
@@ -361,7 +370,7 @@ class Client:
 
     async def send_direct(self, user: str | User, content: Content = None, *, files: Files = ()) -> DirectMessage:
         """Writes in private to someone who shares a group with the bot. `user` is a `User` or an id."""
-        return await self.http.send_direct_message(user.id if isinstance(user, User) else user, content, files=files)
+        return await self.http.send_direct_message(_id(user), content, files=files)
 
     def group(self, id: str) -> GroupRef:
         return GroupRef(self, id)
@@ -395,7 +404,27 @@ class GroupRef:
 
     async def remove_member(self, user: str | User) -> None:
         """Removes someone from the group. `user` is a `User` or an id. The bot needs REMOVE_MEMBERS, and the agreement of the group owner."""
-        await self.client.http.remove_member(self.group_id, user.id if isinstance(user, User) else user)
+        await self.client.http.remove_member(self.group_id, _id(user))
+
+    async def bans(self) -> list[Ban]:
+        """People banned from the group. The bot needs BAN_MEMBERS, and the agreement of the group owner."""
+        return await self.client.http.bans(self.group_id)
+
+    async def ban_member(self, user: str | User, duration: float | timedelta | None = None) -> None:
+        """Bans someone from the group: nobody can add them again before the end of the ban. `duration` is in seconds or a `timedelta`, from one minute
+        to one year. Without it, the ban has no time limit. The bot needs BAN_MEMBERS, and the agreement of the group owner."""
+        await self.client.http.ban_member(self.group_id, _id(user), duration)
+
+    async def unban_member(self, user: str | User) -> None:
+        await self.client.http.unban_member(self.group_id, _id(user))
+
+    async def mute_member(self, user: str | User, duration: float | timedelta | None = None) -> None:
+        """Stops someone from writing, reacting and speaking in the group. `duration` works like in `ban_member`.
+        The bot needs MUTE_MEMBERS, and the agreement of the group owner."""
+        await self.client.http.mute_member(self.group_id, _id(user), duration)
+
+    async def unmute_member(self, user: str | User) -> None:
+        await self.client.http.unmute_member(self.group_id, _id(user))
 
     async def leave(self) -> None:
         await self.client.http.leave_group(self.group_id)
@@ -452,6 +481,10 @@ class Context(GroupRef):
     async def author_is_owner(self) -> bool:
         """True if the author owns the group."""
         return (await self.info()).owner_id == self.author.id
+
+    async def author_is_admin(self) -> bool:
+        """True if the author is an admin of the group, or its owner."""
+        return _moderates(await self.info(), self.author)
 
 
 class DirectContext:
@@ -516,6 +549,10 @@ class Interaction(GroupRef):
     async def author_is_owner(self) -> bool:
         """True if this person owns the group."""
         return (await self.info()).owner_id == self.user.id
+
+    async def author_is_admin(self) -> bool:
+        """True if this person is an admin of the group, or its owner."""
+        return _moderates(await self.info(), self.user)
 
     def has(self, name: str) -> bool:
         """The option or the field was filled in."""

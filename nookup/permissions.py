@@ -26,6 +26,10 @@ class Permission(str, Enum):
     """Write in private to people who share a group with the bot, and receive their answers."""
     REMOVE_MEMBERS = "remove_members"
     """Remove people from a group, if the group owner allows it too."""
+    BAN_MEMBERS = "ban_members"
+    """Ban people from a group and unban them, if the group owner allows it too."""
+    MUTE_MEMBERS = "mute_members"
+    """Mute people in a group and unmute them, if the group owner allows it too."""
 
     def __str__(self) -> str:
         return self.value

@@ -34,7 +34,8 @@ You can also write `NOOKUP_TOKEN=…` in a `.env` file in the folder where you s
 | | |
 | --- | --- |
 | Messages | `ctx.reply`, `ctx.send`, `edit`, `delete`, `react`, Markdown, mentions |
-| Members | `ctx.members`, `ctx.remove_member` |
+| Members | `ctx.members`, `ctx.remove_member`, `ctx.author_is_admin` |
+| Moderation | `ctx.ban_member(user, timedelta(days=7))`, `ctx.unban_member`, `ctx.bans`, `ctx.mute_member(user, 600)`, `ctx.unmute_member` |
 | `/` commands | `@bot.slash("play", "Plays a track", Option.text("title", "Title or link"))`, `ctx.reply_private` |
 | Embeds | `Embed(title="Party", color=0x6C00FF, image="https://…")` |
 | Buttons | `ctx.reply("Coming?", buttons=[Button("yes", "Yes")])`, then `@bot.button("yes")` |
