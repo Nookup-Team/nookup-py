@@ -429,17 +429,21 @@ class GroupRef:
     async def leave(self) -> None:
         await self.client.http.leave_group(self.group_id)
 
-    async def join_call(self, *, deafened: bool = False) -> Call:
+    async def join_call(self, *, deafened: bool = False, speaker_only: bool = False) -> Call:
         """Joins the call of the group, or returns the one the bot is already in. Someone must have started it.
 
         With `deafened`, the bot comes in with its headset off: it hears nothing until `Call.set_deafened(False)`,
-        and people in the call are told that it listens only then."""
+        and people in the call are told that it listens only then.
+
+        With `speaker_only`, the bot comes in only to use the speaker of the room: it takes no seat and is not shown
+        in the room. It hears nothing, and only what it plays with `Call.speaker_live` is heard. Needs MANAGE_ROOMS.
+        If the bot is already in the call, it stays as it is."""
         from .call import Call
 
         async with self.client._joining.setdefault(self.group_id, asyncio.Lock()):
             if call := self.call:
                 return call
-            call = self.client._calls[self.group_id] = await Call._join(self.client.http, self.group_id, deafened)
+            call = self.client._calls[self.group_id] = await Call._join(self.client.http, self.group_id, deafened, speaker_only)
             return call
 
     @property

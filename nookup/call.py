@@ -308,6 +308,7 @@ class Call:
         self._managers: set[int] = set(hello.get("managers") or [])
         self._refused = False
         self._listen = hello.get("listen") is True
+        self._seated = True
         self._scene = Scene(hello.get("scene"))
         self._speaker = Speaker._read(hello.get("music"))
         # Chosen by the room chief. By default, from 5 people.
@@ -329,10 +330,12 @@ class Call:
         self._tasks: set[asyncio.Task[Any]] = set()
 
     @classmethod
-    async def _join(cls, http: Http, group: str, deafened: bool = False) -> Call:
+    async def _join(cls, http: Http, group: str, deafened: bool = False, speaker_only: bool = False) -> Call:
         http._need(Permission.JOIN_CALLS)
+        if speaker_only:
+            http._need(Permission.MANAGE_ROOMS)
         _needs()
-        ws = await http._socket(f"/call?g={encode(group)}" + ("&deaf=1" if deafened else ""))
+        ws = await http._socket(f"/call?g={encode(group)}" + ("&speaker=1" if speaker_only else "&deaf=1" if deafened else ""))
         try:
             while True:
                 m = await asyncio.wait_for(ws.recv(), 15)
@@ -340,6 +343,7 @@ class Call:
                 if hello.get("t") == "hello":
                     break
             call = cls(http, group, ws, hello)
+            call._seated = not speaker_only
         except (ConnectionClosed, asyncio.TimeoutError, ValueError, KeyError):
             await ws.close()
             raise CallClosed() from None
@@ -347,7 +351,8 @@ class Call:
             if slot != call._slot:
                 call._say(call._crypto.announce(slot))
         # Someone without a place is not shown in the room.
-        call.sit()
+        if call._seated:
+            call.sit()
         call._spawn(call._receive(ws))
         return call
 
@@ -454,7 +459,8 @@ class Call:
             # Everyone starts again from a seat of the new place.
             for c in self._callers.values():
                 c.position = None
-            self.sit()
+            if self._seated:
+                self.sit()
             self._tell("scene", scene=self._scene)
         elif t == "prox":
             self._prox = m.get("v") if isinstance(m.get("v"), bool) else None
