@@ -27,8 +27,6 @@ if TYPE_CHECKING:
 
 T = TypeVar("T")
 Source = Union[Audio, str, "os.PathLike[str]"]
-# Volume of the speaker when nothing was playing: low enough to keep talking.
-START_VOLUME = 0.1
 
 
 class Scene(str, Enum):
@@ -108,7 +106,7 @@ class Speaker:
         playing = m.get("playing") is True
         late = max((m.get("now") or 0) - (m.get("at") or 0), 0) / 1000 if playing else 0
         volume = m.get("vol")
-        return cls(t.get("name") or "", playing, m.get("loop") is True, (m.get("pos") or 0) + late, START_VOLUME if volume is None else volume, t["src"], t.get("id") or "", time.monotonic())
+        return cls(t.get("name") or "", playing, m.get("loop") is True, (m.get("pos") or 0) + late, 0.6 if volume is None else volume, t["src"], t.get("id") or "", time.monotonic())
 
     def _now(self) -> Speaker:
         now = time.monotonic()
@@ -870,7 +868,7 @@ class Call:
         """Plays a track on the speaker of the room: a `BuiltinTrack`, or one of the bot's library (see `Http.upload_music`). Room managers only."""
         src, name, id = track.value if isinstance(track, BuiltinTrack) else (f"/api/music/{track.id}", track.name, track.id)
         now = self.speaker
-        self._manage({"t": "music", "m": {"track": {"src": src, "name": name, "id": id}, "playing": True, "loop": False, "pos": 0, "vol": now.volume if now else START_VOLUME}})
+        self._manage({"t": "music", "m": {"track": {"src": src, "name": name, "id": id}, "playing": True, "loop": False, "pos": 0, "vol": now.volume if now else 0.6}})
 
     async def speaker_live(self, name: str, audio: Source, *, image: str | None = None) -> Playback:
         """Plays a sound live on the speaker of the room, such as an online radio: people hear it from the speaker, which shows `name`.
@@ -889,7 +887,7 @@ class Call:
         news = self.events()
         try:
             now = self.speaker
-            self._manage({"t": "music", "m": {"track": {"src": "live", "name": name, "id": "", "image": image or ""}, "playing": True, "loop": False, "pos": 0, "vol": now.volume if now else START_VOLUME}})
+            self._manage({"t": "music", "m": {"track": {"src": "live", "name": name, "id": "", "image": image or ""}, "playing": True, "loop": False, "pos": 0, "vol": now.volume if now else 0.6}})
         except BaseException:
             self._events.discard(news)
             p.stop()
