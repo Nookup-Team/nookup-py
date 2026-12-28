@@ -870,12 +870,16 @@ class Call:
         now = self.speaker
         self._manage({"t": "music", "m": {"track": {"src": src, "name": name, "id": id}, "playing": True, "loop": False, "pos": 0, "vol": now.volume if now else 0.6}})
 
-    async def speaker_live(self, name: str, audio: Source) -> Playback:
+    async def speaker_live(self, name: str, audio: Source, *, image: str | None = None) -> Playback:
         """Plays a sound live on the speaker of the room, such as an online radio: people hear it from the speaker, which shows `name`.
         Room managers only.
 
         It takes the place of `play`: a bot plays one sound at a time. The sound stops when something else is put on the speaker,
-        and the speaker stops when the sound ends. The room chief can pause it and change its volume."""
+        and the speaker stops when the sound ends. The room chief can pause it and change its volume.
+
+        `image` is shown round in the middle of the disc instead of the bot's avatar, such as the logo of the radio: an `https` address
+        of at most 1000 characters, to a PNG, JPEG, GIF, WebP or AVIF of at most 5 MB. A square one looks best.
+        The avatar stays when the picture cannot be loaded."""
         self._http._need(Permission.MANAGE_ROOMS)
         if not self.can_manage_room:
             raise NotRoomManager()
@@ -883,7 +887,7 @@ class Call:
         news = self.events()
         try:
             now = self.speaker
-            self._manage({"t": "music", "m": {"track": {"src": "live", "name": name, "id": ""}, "playing": True, "loop": False, "pos": 0, "vol": now.volume if now else 0.6}})
+            self._manage({"t": "music", "m": {"track": {"src": "live", "name": name, "id": "", "image": image or ""}, "playing": True, "loop": False, "pos": 0, "vol": now.volume if now else 0.6}})
         except BaseException:
             self._events.discard(news)
             p.stop()
